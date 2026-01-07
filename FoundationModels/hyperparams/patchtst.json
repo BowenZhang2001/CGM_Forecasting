@@ -1,0 +1,31 @@
+{
+  "model": "PatchTST",
+  "by_dm": {
+    "T1D": {
+      "48_6":  { "context": 48,  "horizon": 6,  "batch_size": 256, "lr": 0.0015836955328154077 },
+      "48_12": { "context": 48,  "horizon": 12, "batch_size": 256, "lr": 0.0015836955328154077 },
+      "48_24": { "context": 48,  "horizon": 24, "batch_size": 64, "lr": 0.0007511097272102432 },
+
+      "144_6":  { "context": 144, "horizon": 6,  "batch_size": 256, "lr": 0.0015836955328154077 },
+      "144_12": { "context": 144, "horizon": 12, "batch_size": 256, "lr": 0.0015836955328154077 },
+      "144_24": { "context": 144, "horizon": 24, "batch_size": 64, "lr": 0.0007511097272102432 },
+
+      "288_6":  { "context": 288, "horizon": 6,  "batch_size": 256,  "lr": 0.0015836955328154077 },
+      "288_12": { "context": 288, "horizon": 12, "batch_size": 64,  "lr": 0.0007511097272102432 },
+      "288_24": { "context": 288, "horizon": 24, "batch_size": 64,  "lr": 0.0007768811685516971 }
+    },
+    "T2D": {
+      "48_6":  { "context": 48,  "horizon": 6,  "batch_size": 256, "lr": 0.0015836955328154077 },
+      "48_12": { "context": 48,  "horizon": 12, "batch_size": 128, "lr": 0.0017178676930681314 },
+      "48_24": { "context": 48,  "horizon": 24, "batch_size": 256, "lr": 0.0015836955328154077 },
+
+      "144_6":  { "context": 144, "horizon": 6,  "batch_size": 256, "lr": 0.0015836955328154077 },
+      "144_12": { "context": 144, "horizon": 12, "batch_size": 128, "lr": 0.0017178676930681314 },
+      "144_24": { "context": 144, "horizon": 24, "batch_size": 256, "lr": 0.0006903521707993515 },
+
+      "288_6":  { "context": 288, "horizon": 6,  "batch_size": 128,  "lr": 0.0017178676930681314 },
+      "288_12": { "context": 288, "horizon": 12, "batch_size": 256,  "lr": 0.0006903521707993515 },
+      "288_24": { "context": 288, "horizon": 24, "batch_size": 128,  "lr": 0.0017178676930681314 }
+    }
+  }
+}
