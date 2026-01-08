@@ -1,0 +1,31 @@
+{
+  "model": "PatchTST",
+  "by_dm": {
+    "T1D": {
+      "48_6":  { "context": 48,  "horizon": 6,  "hidden_dim": 256, "num_layers": 2, "dropout": 0.1744276613925782, "lr": 0.00094987403660189 },
+      "48_12": { "context": 48,  "horizon": 12, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204 },
+      "48_24": { "context": 48,  "horizon": 24, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+
+      "144_6":  { "context": 144, "horizon": 6,  "hidden_dim": 128, "num_layers": 1, "dropout": 0.23419946770466454, "lr": 0.0012484941780904403},
+      "144_12": { "context": 144, "horizon": 12, "hidden_dim": 128, "num_layers": 1, "dropout": 0.23419946770466454, "lr": 0.0012484941780904403},
+      "144_24": { "context": 144, "horizon": 24, "hidden_dim": 128, "num_layers": 1, "dropout": 0.23419946770466454, "lr": 0.0012484941780904403},
+
+      "288_6":  { "context": 288, "horizon": 6,  "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+      "288_12": { "context": 288, "horizon": 12, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+      "288_24": { "context": 288, "horizon": 24, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204}
+    },
+    "T2D": {
+      "48_6":  { "context": 48,  "horizon": 6,  "hidden_dim": 128, "num_layers": 1, "dropout": 0.23419946770466454, "lr": 0.0012484941780904403},
+      "48_12": { "context": 48,  "horizon": 12, "hidden_dim": 128, "num_layers": 1, "dropout": 0.1940902293225708, "lr": 0.0010191772208486623},
+      "48_24": { "context": 48,  "horizon": 24, "hidden_dim": 128, "num_layers": 1, "dropout": 0.1940902293225708, "lr": 0.0010191772208486623},
+
+      "144_6":  { "context": 144, "horizon": 6,  "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+      "144_12": { "context": 144, "horizon": 12, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+      "144_24": { "context": 144, "horizon": 24, "hidden_dim": 128, "num_layers": 1, "dropout": 0.1940902293225708, "lr": 0.0010191772208486623},
+
+      "288_6":  { "context": 288, "horizon": 6,  "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+      "288_12": { "context": 288, "horizon": 12, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204},
+      "288_24": { "context": 288, "horizon": 24, "hidden_dim": 256, "num_layers": 1, "dropout": 0.19585797193603632, "lr": 0.0028756221828628204}
+    }
+  }
+}
