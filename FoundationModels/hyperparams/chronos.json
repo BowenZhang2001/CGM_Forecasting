@@ -1,5 +1,5 @@
 {
-  "model": "PatchTST",
+  "model": "Chronos",
   "by_dm": {
     "T1D": {
       "48_6":  { "context": 48,  "horizon": 6,  "batch_size": 256, "lr": 0.00013680095279726916 },
