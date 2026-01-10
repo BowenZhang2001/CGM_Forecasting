@@ -1,0 +1,31 @@
+{
+  "model": "TimesFM",
+  "by_dm": {
+    "T1D": {
+      "48_6":  { "context": 48,  "horizon": 6, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "48_12": { "context": 48,  "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "48_24": { "context": 48,  "horizon": 24, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+
+      "144_6":  { "context": 144, "horizon": 6, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["ff0", "ff1", "qkv_proj", "out"]},
+      "144_12": { "context": 144, "horizon": 12, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
+      "144_24": { "context": 144, "horizon": 24, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+
+      "288_6":  { "context": 288, "horizon": 6, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
+      "288_12": { "context": 288, "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "288_24": { "context": 288, "horizon": 24, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["ff0", "ff1", "qkv_proj", "out"]}
+    },
+    "T2D": {
+      "48_6":  { "context": 48,  "horizon": 6, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "48_12": { "context": 48,  "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "48_24": { "context": 48,  "horizon": 24, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+
+      "144_6":  { "context": 144, "horizon": 6, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "144_12": { "context": 144, "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "144_24": { "context": 144, "horizon": 24, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
+
+      "288_6":  { "context": 288, "horizon": 6, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
+      "288_12": { "context": 288, "horizon": 12, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
+      "288_24": { "context": 288, "horizon": 24, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]}
+    }
+  }
+}
