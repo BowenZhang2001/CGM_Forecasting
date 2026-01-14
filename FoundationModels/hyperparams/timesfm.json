@@ -2,30 +2,30 @@
   "model": "TimesFM",
   "by_dm": {
     "T1D": {
-      "48_6":  { "context": 48,  "horizon": 6, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "48_12": { "context": 48,  "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "48_24": { "context": 48,  "horizon": 24, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "48_6":  { "context": 48,  "horizon": 6, "batch_size": 128, "lr": 0.00015747554872088141, "r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "48_12": { "context": 48,  "horizon": 12, "batch_size": 64, "lr": 0.00019540535927271727, "r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "desired_tails": ["out"]},
+      "48_24": { "context": 48,  "horizon": 24, "batch_size": 128, "lr": 0.00013842924684994015, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "out"]},
 
-      "144_6":  { "context": 144, "horizon": 6, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["ff0", "ff1", "qkv_proj", "out"]},
-      "144_12": { "context": 144, "horizon": 12, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
-      "144_24": { "context": 144, "horizon": 24, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "144_6":  { "context": 144, "horizon": 6, "batch_size": 128, "lr": 0.00015747554872088141, "r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "144_12": { "context": 144, "horizon": 12, "batch_size": 128, "lr": 0.00015747554872088141, "r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "144_24": { "context": 144, "horizon": 24, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
 
-      "288_6":  { "context": 288, "horizon": 6, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
-      "288_12": { "context": 288, "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "288_24": { "context": 288, "horizon": 24, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["ff0", "ff1", "qkv_proj", "out"]}
+      "288_6":  { "context": 288, "horizon": 6, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "288_12": { "context": 288, "horizon": 12, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "288_24": { "context": 288, "horizon": 24, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]}
     },
     "T2D": {
-      "48_6":  { "context": 48,  "horizon": 6, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "48_12": { "context": 48,  "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "48_24": { "context": 48,  "horizon": 24, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
+      "48_6":  { "context": 48,  "horizon": 6, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "48_12": { "context": 48,  "horizon": 12, "batch_size": 256, "lr": 0.00020178191274198448, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["out"]},
+      "48_24": { "context": 48,  "horizon": 24, "batch_size": 256, "lr": 0.00020178191274198448, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["out"]},
 
-      "144_6":  { "context": 144, "horizon": 6, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "144_12": { "context": 144, "horizon": 12, "r": 8, "lora_alpha": 16, "lora_dropout": 0.10, "desired_tails": ["out"]},
-      "144_24": { "context": 144, "horizon": 24, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
+      "144_6":  { "context": 144, "horizon": 6, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "144_12": { "context": 144, "horizon": 12, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "144_24": { "context": 144, "horizon": 24, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
 
-      "288_6":  { "context": 288, "horizon": 6, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
-      "288_12": { "context": 288, "horizon": 12, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]},
-      "288_24": { "context": 288, "horizon": 24, "r": 16, "lora_alpha": 32, "lora_dropout": 0.0, "desired_tails": ["out"]}
+      "288_6":  { "context": 288, "horizon": 6, "batch_size": 64, "lr": 7.7210682833035e-05, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["qkv_proj", "ff0", "ff1", "out"]},
+      "288_12": { "context": 288, "horizon": 12, "batch_size": 256, "lr": 0.00020178191274198448, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["out"]},
+      "288_24": { "context": 288, "horizon": 24, "batch_size": 256, "lr": 0.00020178191274198448, "r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "desired_tails": ["out"]}
     }
   }
 }

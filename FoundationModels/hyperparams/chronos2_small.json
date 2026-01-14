@@ -1,0 +1,31 @@
+{
+  "model": "ChronosMini",
+  "by_dm": {
+    "T1D": {
+      "48_6":  { "context": 48,  "horizon": 6,  "batch_size": 128, "lr": 0.00011423254155608379 },
+      "48_12": { "context": 48,  "horizon": 12, "batch_size": 128, "lr": 0.0004948840736375751 },
+      "48_24": { "context": 48,  "horizon": 24, "batch_size": 128, "lr": 0.0004948840736375751 },
+
+      "144_6":  { "context": 144, "horizon": 6,  "batch_size": 128, "lr": 0.00011423254155608379 },
+      "144_12": { "context": 144, "horizon": 12, "batch_size": 64, "lr": 0.0008459126528049375 },
+      "144_24": { "context": 144, "horizon": 24, "batch_size": 64, "lr": 0.0008459126528049375 },
+
+      "288_6":  { "context": 288, "horizon": 6,  "batch_size": 64,  "lr": 0.0008459126528049375 },
+      "288_12": { "context": 288, "horizon": 12, "batch_size": 64,  "lr": 3.93612800146371e-05 },
+      "288_24": { "context": 288, "horizon": 24, "batch_size": 64,  "lr": 0.00016051911333587616 }
+    },
+    "T2D": {
+      "48_6":  { "context": 48,  "horizon": 6,  "batch_size": 64, "lr": 3.93612800146371e-05 },
+      "48_12": { "context": 48,  "horizon": 12, "batch_size": 128, "lr": 0.00011423254155608379 },
+      "48_24": { "context": 48,  "horizon": 24, "batch_size": 64, "lr": 0.00015335192657991572 },
+
+      "144_6":  { "context": 144, "horizon": 6,  "batch_size": 64, "lr": 0.0008459126528049375 },
+      "144_12": { "context": 144, "horizon": 12, "batch_size": 128, "lr": 0.00011423254155608379 },
+      "144_24": { "context": 144, "horizon": 24, "batch_size": 64, "lr": 0.0008459126528049375 },
+
+      "288_6":  { "context": 288, "horizon": 6,  "batch_size": 64,  "lr": 0.0008459126528049375 },
+      "288_12": { "context": 288, "horizon": 12, "batch_size": 128,  "lr": 0.00011423254155608379 },
+      "288_24": { "context": 288, "horizon": 24, "batch_size": 64,  "lr": 0.0008459126528049375 }
+    }
+  }
+}

@@ -1,0 +1,740 @@
+---
+title: "ENET"
+author: "Bowen"
+date: today
+format:
+  html:
+    theme: cosmo
+    embed-resources: true
+    number-sections: true
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    code-fold: false
+engine: knitr
+knitr:
+  opts_chunk:
+    fig.align: 'center'
+    message: FALSE
+    cache: false
+    warning: FALSE
+---
+
+```{r}
+## Load packages
+library(arrow)
+library(dplyr)
+library(tidyr)
+library(glmnet)
+
+## Set random seed for reproducibility
+set.seed(123)
+```
+
+```{r}
+generate_sliding_index_map <- function(
+  df,
+  context,
+  horizon,
+  stride,
+  id_column = "UID",
+  timestamp_column = "time",
+  eval_mode = FALSE,
+  max_context = NULL
+) {
+  stopifnot(is.data.frame(df))
+  stopifnot(context > 0, horizon > 0, stride > 0)
+  stopifnot(id_column %in% names(df), timestamp_column %in% names(df))
+
+  if (eval_mode) {
+    if (is.null(max_context)) stop("When eval_mode=TRUE, you must provide max_context.")
+    if (context > max_context) stop(sprintf("context (%d) cannot be > max_context (%d).", context, max_context))
+  }
+
+  # ---- sort ONCE by (id, time) ----
+  o <- order(df[[id_column]], df[[timestamp_column]])
+  df_o <- df[o, , drop = FALSE]
+
+  uid_chr <- as.character(df_o[[id_column]])
+  r <- rle(uid_chr)
+  lens <- r$lengths
+  uids <- r$values
+
+  starts <- cumsum(c(1L, head(lens, -1L)))
+  ends   <- cumsum(lens)
+
+  win_len <- if (!eval_mode) (context + horizon) else (max_context + horizon)
+
+  out <- vector("list", length(uids))
+  out_i <- 1L
+
+  for (i in seq_along(uids)) {
+    s0 <- starts[i]; e0 <- ends[i]
+    L  <- e0 - s0 + 1L
+    if (L < win_len) next
+
+    if (!eval_mode) {
+      # forward windows by start index within block
+      st <- seq.int(1L, L - win_len + 1L, by = stride)
+      nw <- length(st)
+      if (nw == 0L) next
+
+      # positions in block for all windows (vectorized)
+      offs <- rep(0:(win_len - 1L), times = nw)
+      st_rep <- rep(st, each = win_len)
+      pos_in_block <- st_rep + offs
+
+      row_idx_sorted <- s0 + pos_in_block - 1L
+      orig_row <- o[row_idx_sorted]
+
+      k <- seq_len(nw)
+      win_id <- paste0(uids[i], "_", rep(k, each = win_len))
+
+      pos_in_win <- rep(seq_len(win_len), times = nw)
+      is_pred <- pos_in_win > (win_len - horizon)
+
+      out[[out_i]] <- data.frame(
+        win_id = win_id,
+        row_idx_sorted = row_idx_sorted,
+        orig_row = orig_row,
+        is_pred = is_pred,
+        stringsAsFactors = FALSE
+      )
+      out_i <- out_i + 1L
+
+    } else {
+      # backward windows by end index within block (inclusive)
+      ed <- seq.int(L, win_len, by = -stride)
+      nw <- length(ed)
+      if (nw == 0L) next
+
+      offs <- rep(0:(win_len - 1L), times = nw)
+      ed_rep <- rep(ed, each = win_len)
+      pos_in_block <- ed_rep - (win_len - 1L) + offs
+
+      row_idx_sorted <- s0 + pos_in_block - 1L
+      orig_row <- o[row_idx_sorted]
+
+      k <- seq_len(nw)
+      win_id <- paste0(uids[i], "_eval_", rep(k, each = win_len))
+
+      pos_in_win <- rep(seq_len(win_len), times = nw)
+      is_pred <- pos_in_win > (win_len - horizon)
+
+      # is_ctx: in history part (first max_context points), only last `context` points TRUE
+      hist_end <- win_len - horizon
+      is_ctx <- (pos_in_win >= (hist_end - context + 1L)) & (pos_in_win <= hist_end)
+
+      out[[out_i]] <- data.frame(
+        win_id = win_id,
+        row_idx_sorted = row_idx_sorted,
+        orig_row = orig_row,
+        is_pred = is_pred,
+        is_ctx = is_ctx,
+        stringsAsFactors = FALSE
+      )
+      out_i <- out_i + 1L
+    }
+  }
+
+  out <- out[seq_len(out_i - 1L)]
+  if (length(out) == 0L) {
+    return(data.frame())
+  }
+
+  map <- do.call(rbind, out)
+  rownames(map) <- NULL
+  map
+}
+
+generate_sliding_windows_fast <- function(
+  df,
+  context,
+  horizon,
+  stride,
+  id_column = "UID",
+  timestamp_column = "time",
+  eval_mode = FALSE,
+  max_context = NULL
+) {
+  stopifnot(is.data.frame(df))
+  stopifnot(id_column %in% names(df), timestamp_column %in% names(df))
+
+  map <- generate_sliding_index_map(
+    df = df,
+    context = context,
+    horizon = horizon,
+    stride = stride,
+    id_column = id_column,
+    timestamp_column = timestamp_column,
+    eval_mode = eval_mode,
+    max_context = max_context
+  )
+
+  if (nrow(map) == 0L) {
+    extra_cols <- c("is_pred", if (eval_mode) "is_ctx" else character(0))
+    out <- df[0, , drop = FALSE]
+    for (cc in extra_cols) out[[cc]] <- logical(0)
+    return(out)
+  }
+
+  out <- df[map$orig_row, , drop = FALSE]
+
+  out[[id_column]] <- map$win_id
+
+  out$is_pred <- map$is_pred
+  if ("is_ctx" %in% names(map)) {
+    out$is_ctx <- map$is_ctx
+  }
+
+  rownames(out) <- NULL
+  out
+}
+```
+
+```{r}
+summarize_itemwise_errors_forecast_last_horizon <- function(
+  df_true,
+  df_pred,
+  horizon,
+  value_col_true = "glucose",
+  value_col_pred = "mean",
+  item_col = "item_id",
+  time_col = "timestamp"
+) {
+  stopifnot(horizon > 0)
+
+  df_true <- as.data.frame(df_true)
+  df_pred <- as.data.frame(df_pred)
+
+  # ---- true: last horizon per item (sorted by time) ----
+  true_tail <- df_true |>
+    dplyr::arrange(.data[[item_col]], .data[[time_col]]) |>
+    dplyr::group_by(.data[[item_col]]) |>
+    dplyr::slice_tail(n = horizon) |>
+    dplyr::ungroup()
+
+  # ---- pred: last horizon per item (sorted by time) ----
+  pred_tail <- df_pred |>
+    dplyr::arrange(.data[[item_col]], .data[[time_col]]) |>
+    dplyr::group_by(.data[[item_col]]) |>
+    dplyr::slice_tail(n = horizon) |>
+    dplyr::ungroup()
+
+  # ---- align by item + step within horizon ----
+  true_tail <- true_tail |>
+    dplyr::group_by(.data[[item_col]]) |>
+    dplyr::mutate(`hstep` = dplyr::row_number() - 1L) |>
+    dplyr::ungroup()
+
+  pred_tail <- pred_tail |>
+    dplyr::group_by(.data[[item_col]]) |>
+    dplyr::mutate(`hstep` = dplyr::row_number() - 1L) |>
+    dplyr::ungroup()
+
+  aligned <- true_tail |>
+    dplyr::select(dplyr::all_of(c(item_col, "hstep", value_col_true))) |>
+    dplyr::inner_join(
+      pred_tail |>
+        dplyr::select(dplyr::all_of(c(item_col, "hstep", value_col_pred))),
+      by = c(item_col, "hstep")
+    )
+
+  if (nrow(aligned) == 0) {
+    stop(
+      "Alignment is empty even after last-horizon alignment. ",
+      "Check that df_pred contains forecast points for each item and that `horizon` is correct."
+    )
+  }
+
+  # ---- errors ----
+  aligned <- aligned |>
+    dplyr::mutate(
+      `_err`     = .data[[value_col_pred]] - .data[[value_col_true]],
+      `_abs_err` = abs(`_err`),
+      `_sq_err`  = (`_err`) ^ 2
+    )
+
+  # ---- item-wise metrics ----
+  item_metrics <- aligned |>
+    dplyr::group_by(.data[[item_col]]) |>
+    dplyr::summarise(
+      mae  = mean(`_abs_err`, na.rm = TRUE),
+      mse  = mean(`_sq_err`,  na.rm = TRUE),
+      n    = dplyr::n(),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(rmse = sqrt(mse)) |>
+    dplyr::select(dplyr::all_of(item_col), rmse, mae, n)
+
+  # ---- summary ----
+  summary <- data.frame(
+    metric = c("RMSE", "MAE"),
+    mean   = c(mean(item_metrics$rmse, na.rm = TRUE),
+               mean(item_metrics$mae,  na.rm = TRUE)),
+    median = c(stats::median(item_metrics$rmse, na.rm = TRUE),
+               stats::median(item_metrics$mae,  na.rm = TRUE))
+  )
+
+  list(item_metrics = item_metrics, summary = summary)
+}
+```
+
+```{r}
+to_window_wide <- function(
+  df,
+  context,
+  horizon,
+  uid_col = "UID",
+  time_col = "time",
+  value_col = "glucose",
+  is_pred_col = "is_pred",
+  keep_id_cols = c()
+) {
+  df2 <- df %>%
+    arrange(.data[[uid_col]], .data[[time_col]])
+
+  out <- df2 %>%
+    group_by(.data[[uid_col]]) %>%
+    group_modify(function(g, key) {
+      g <- g %>% arrange(.data[[time_col]])
+
+      id_part <- g %>%
+        slice(1) %>%
+        select(any_of(keep_id_cols))
+
+      y <- g[[value_col]]
+      is_pred <- as.logical(g[[is_pred_col]])
+
+      pred_vals <- y[is_pred]
+      hist_vals <- y[!is_pred]
+
+      if (length(pred_vals) < horizon) {
+        pred_vals <- c(pred_vals, rep(NA_real_, horizon - length(pred_vals)))
+      } else if (length(pred_vals) > horizon) {
+        pred_vals <- tail(pred_vals, horizon)
+      }
+
+
+      if (length(hist_vals) < context) {
+        hist_vals <- c(rep(NA_real_, context - length(hist_vals)), hist_vals)
+      } else if (length(hist_vals) > context) {
+        hist_vals <- tail(hist_vals, context)
+      }
+
+      names(hist_vals) <- paste0("history_", context:1)
+      names(pred_vals) <- paste0("pred_", seq_len(horizon))
+
+      bind_cols(id_part, as_tibble(as.list(c(hist_vals, pred_vals))))
+    }) %>%
+    ungroup()
+
+  out
+}
+```
+
+```{r}
+tune_enet_on_val <- function(
+  train_wide,
+  val_wide,
+  context,
+  horizon,
+  alpha_grid = seq(0, 1, by = 0.25),
+  standardize = TRUE
+) {
+  x_cols <- paste0("history_", seq_len(context))
+  y_cols <- paste0("pred_", seq_len(horizon))
+
+  X_train <- as.matrix(train_wide[, x_cols])
+  Y_train <- as.matrix(train_wide[, y_cols])
+  X_val   <- as.matrix(val_wide[, x_cols])
+  Y_val   <- as.matrix(val_wide[, y_cols])
+
+  storage.mode(X_train) <- "double"
+  storage.mode(Y_train) <- "double"
+  storage.mode(X_val)   <- "double"
+  storage.mode(Y_val)   <- "double"
+
+  best <- list(alpha = NA_real_, lambda = NA_real_, val_rmse = Inf, fit = NULL)
+  grid_res <- list()
+  rr <- 1L
+
+  for (a in alpha_grid) {
+    fit <- glmnet(
+      x = X_train,
+      y = Y_train,
+      family = "mgaussian",
+      alpha = a,
+      standardize = standardize
+    )
+
+    pred_val <- predict(fit, newx = X_val)
+    d <- dim(pred_val)
+
+    rmse_k <- numeric(length(fit$lambda))
+
+    if (length(d) == 3L) {
+      # pred_val: n_val x horizon x n_lambda
+      for (k in seq_along(fit$lambda)) {
+        pred_k <- pred_val[, , k]
+        pred_k <- as.matrix(pred_k)
+        e <- pred_k - Y_val
+        rmse_k[k] <- sqrt(mean(e^2))
+      }
+    } else if (length(d) == 2L) {
+
+      if (ncol(Y_val) != 1L) {
+        stop("predict() returned a 2D matrix (n_val x n_lambda) but Y_val has >1 columns. Check horizon / y_cols.")
+      }
+      for (k in seq_along(fit$lambda)) {
+        pred_k <- as.numeric(pred_val[, k])
+        e <- pred_k - as.numeric(Y_val[, 1])
+        rmse_k[k] <- sqrt(mean(e^2))
+      }
+    } else {
+      stop("Unexpected predict() output shape. Please check str(predict(fit, newx=X_val)).")
+    }
+
+    k_best <- which.min(rmse_k)
+
+    grid_res[[rr]] <- data.frame(
+      alpha = a,
+      lambda = fit$lambda,
+      val_rmse = rmse_k
+    )
+    rr <- rr + 1L
+
+    if (rmse_k[k_best] < best$val_rmse) {
+      best$alpha <- a
+      best$lambda <- fit$lambda[k_best]
+      best$val_rmse <- rmse_k[k_best]
+      best$fit <- fit
+    }
+  }
+
+  grid_res <- do.call(rbind, grid_res)
+
+
+  pred_val_best <- predict(best$fit, newx = X_val, s = best$lambda)
+  d2 <- dim(pred_val_best)
+
+  if (length(d2) == 3L) {
+
+    pred_val_best <- as.matrix(pred_val_best[, , 1])
+  } else if (length(d2) == 2L) {
+
+    pred_val_best <- as.matrix(pred_val_best)
+  }
+
+  e_best <- pred_val_best - Y_val
+  val_rmse <- sqrt(mean(e_best^2))
+  val_mae  <- mean(abs(e_best))
+
+  rmse_byhstep <- sqrt(colMeans(e_best^2))
+
+  list(
+    best_alpha = best$alpha,
+    best_lambda = best$lambda,
+    val_rmse = val_rmse,
+    val_mae = val_mae,
+    rmse_byhstep = rmse_byhstep,
+    fit = best$fit,
+    grid_res = grid_res
+  )
+}
+```
+
+```{r}
+build_df_pred_from_enet <- function(
+  df_long_windows,
+  pred_mat,
+  horizon,
+  item_col = "UID",
+  time_col = "time",
+  pred_col = "mean"
+) {
+
+  pred_times <- df_long_windows %>%
+    dplyr::arrange(.data[[item_col]], .data[[time_col]]) %>%
+    dplyr::filter(.data$is_pred) %>%
+    dplyr::group_by(.data[[item_col]]) %>%
+    dplyr::mutate(hstep = dplyr::row_number() - 1L) %>%
+    dplyr::ungroup() %>%
+    dplyr::select(.data[[item_col]], .data[[time_col]], hstep)
+
+  uid_order <- df_long_windows %>%
+    dplyr::arrange(.data[[item_col]], .data[[time_col]]) %>%
+    dplyr::group_by(.data[[item_col]]) %>%
+    dplyr::slice(1) %>%
+    dplyr::ungroup() %>%
+    dplyr::pull(.data[[item_col]])
+
+  if (nrow(pred_mat) != length(uid_order)) {
+    stop(sprintf(
+      "Row mismatch: pred_mat has %d rows but found %d unique windows (uids) in df_long_windows.",
+      nrow(pred_mat), length(uid_order)
+    ))
+  }
+  if (ncol(pred_mat) != horizon) {
+    stop(sprintf(
+      "Column mismatch: pred_mat has %d cols but horizon=%d.",
+      ncol(pred_mat), horizon
+    ))
+  }
+
+  pred_df <- as.data.frame(pred_mat)
+  colnames(pred_df) <- paste0("pred_", seq_len(horizon))
+  pred_df[[item_col]] <- uid_order
+
+  pred_long <- pred_df %>%
+    tidyr::pivot_longer(
+      cols = dplyr::starts_with("pred_"),
+      names_to = "hstep_name",
+      values_to = pred_col
+    ) %>%
+    dplyr::mutate(hstep = as.integer(sub("pred_", "", .data[["hstep_name"]])) - 1L) %>%
+    dplyr::select(-dplyr::any_of("hstep_name"))
+
+  df_pred <- pred_long %>%
+    dplyr::inner_join(pred_times, by = c(item_col, "hstep")) %>%
+    dplyr::select(dplyr::all_of(c(item_col, time_col, pred_col)))
+
+  df_pred
+}
+
+build_df_true_for_summary <- function(
+  df_long_windows,
+  item_col = "UID",
+  time_col = "time",
+  true_col = "glucose"
+) {
+  df_long_windows %>%
+    select(all_of(c(item_col, time_col, true_col)))
+}
+
+
+```
+
+```{r}
+run_enet_one_setting <- function(
+  train, val, test, exter_test,
+  DM,
+  context,
+  horizon,
+  stride = 24,
+  alpha_grid = seq(0, 1, by = 0.25),
+  standardize = TRUE,
+  seed = 1017
+) {
+  set.seed(seed)
+  print(paste0("Context: ", context, "  Horizon: ", horizon))
+
+  # ---- 1) train/val: window -> wide ----
+  train_wide <- generate_sliding_windows_fast(train, context = context, horizon = horizon, stride = stride) |>
+    to_window_wide(context = context, horizon = horizon)
+
+  val_wide <- generate_sliding_windows_fast(val, context = context, horizon = horizon, stride = stride) |>
+    to_window_wide(context = context, horizon = horizon)
+
+  # ---- 2) tune ENet on val (alpha + lambda) ----
+  res <- tune_enet_on_val(
+    train_wide = train_wide,
+    val_wide   = val_wide,
+    context = context,
+    horizon = horizon,
+    alpha_grid = alpha_grid,
+    standardize = standardize
+  )
+
+  # ---- helper: evaluate one split (test or exter_test) using your summarize fn ----
+  eval_one_split <- function(df_split_long_raw, split_name) {
+    # long windows with eval_mode=TRUE so pred timestamps are well-defined
+    split_long <- generate_sliding_windows_fast(
+      df_split_long_raw,
+      context = context,
+      horizon = horizon,
+      stride = stride,
+      eval_mode = TRUE,
+      max_context = context
+    )
+
+    split_wide <- to_window_wide(split_long, context = context, horizon = horizon)
+
+    x_cols <- paste0("history_", seq_len(context))
+    X_split <- as.matrix(split_wide[, x_cols])
+
+    pred_mat <- predict(res$fit, newx = X_split, s = res$best_lambda)
+    if (length(dim(pred_mat)) == 3) pred_mat <- pred_mat[, , 1]
+    pred_mat <- as.matrix(pred_mat)
+
+    df_true <- build_df_true_for_summary(split_long, item_col = "UID", time_col = "time", true_col = "glucose")
+    df_pred <- build_df_pred_from_enet(split_long, pred_mat, horizon = horizon,
+                                       item_col = "UID", time_col = "time", pred_col = "mean")
+
+    mets <- summarize_itemwise_errors_forecast_last_horizon(
+      df_true = df_true,
+      df_pred = df_pred,
+      horizon = horizon,
+      value_col_true = "glucose",
+      value_col_pred = "mean",
+      item_col = "UID",
+      time_col = "time"
+    )
+
+    # summary already has: metric, mean, median
+    out <- mets$summary
+    out$DM <- DM
+    out$split <- split_name
+    out$context <- context
+    out$horizon <- horizon
+
+    out[, c("DM", "split", "context", "horizon", "metric", "mean", "median")]
+  }
+
+  # ---- 3) evaluate on test + exter_test ----
+  out_test  <- eval_one_split(test, "test")
+  out_exter <- eval_one_split(exter_test, "exter_test")
+
+  list(
+    results = rbind(out_test, out_exter),
+    best_alpha = res$best_alpha,
+    best_lambda = res$best_lambda,
+    val_rmse = res$val_rmse,
+    val_mae = res$val_mae,
+    tune_object = res
+  )
+}
+```
+
+```{r}
+run_enet_grid_and_save <- function(
+  train, val, test, exter_test,
+  DM,
+  grid,                 # data.frame(context=..., horizon=...)
+  stride = 24,
+  alpha_grid = seq(0, 1, by = 0.25),
+  standardize = TRUE,
+  seed = 1017,
+  out_csv = NULL
+) {
+  stopifnot(all(c("context", "horizon") %in% names(grid)))
+
+  all_rows <- list()
+  rr <- 1L
+
+  for (i in seq_len(nrow(grid))) {
+    ctx <- grid$context[i]
+    hor <- grid$horizon[i]
+
+    one <- run_enet_one_setting(
+      train = train, val = val, test = test, exter_test = exter_test,
+      DM = DM,
+      context = ctx,
+      horizon = hor,
+      stride = stride,
+      alpha_grid = alpha_grid,
+      standardize = standardize,
+      seed = seed
+    )
+
+    all_rows[[rr]] <- one$results
+    print(paste0("Best alpha: ", one$best_alpha))
+    print(paste0("Best lambda: ", one$best_lambda))
+    rr <- rr + 1L
+  }
+
+  final_df <- do.call(rbind, all_rows)
+  rownames(final_df) <- NULL
+
+  if (!is.null(out_csv)) {
+    utils::write.csv(final_df, out_csv, row.names = FALSE)
+  }
+
+  final_df
+}
+```
+
+```{r}
+set.seed(1017)
+data.path <- "../Data/CleanedData/merged_5min.parquet"
+data <- read_parquet(data.path)
+DM <- "T1D" # "T1D" / "T2D"
+
+if (DM == "T1D") {
+  data <- data |>
+    filter(dataset %in% c("Anderson", "Brown", "Lynch"))
+} else {
+  data <- data |>
+    filter(dataset %in% c("Broll", "CGMacros", "Colas", "Hall", "Shah"))
+}
+
+train <- data |>
+  filter(set == "train")
+
+val <- data |>
+  filter(set == "valid")
+
+test <- data |>
+  filter(set == "test")
+
+exter_test <- data |>
+  filter(set == "exter_test")
+
+grid <- expand.grid(
+  context = c(48, 144, 288),
+  horizon = c(6, 12, 24)
+)
+
+final_df <- run_enet_grid_and_save(
+  train = train,
+  val = val,
+  test = test,
+  exter_test = exter_test,
+  DM = DM,
+  grid = grid,
+  stride = 24,
+  out_csv = "ENet_T1D.csv"
+)
+```
+
+```{r}
+set.seed(1017)
+data <- read_parquet(data.path)
+DM <- "T2D" # "T1D" / "T2D"
+
+if (DM == "T1D") {
+  data <- data |>
+    filter(dataset %in% c("Anderson", "Brown", "Lynch"))
+} else {
+  data <- data |>
+    filter(dataset %in% c("Broll", "CGMacros", "Colas", "Hall", "Shah"))
+}
+
+train <- data |>
+  filter(set == "train")
+
+val <- data |>
+  filter(set == "valid")
+
+test <- data |>
+  filter(set == "test")
+
+exter_test <- data |>
+  filter(set == "exter_test")
+
+grid <- expand.grid(
+  context = c(48, 144, 288),
+  horizon = c(6, 12, 24)
+)
+
+final_df <- run_enet_grid_and_save(
+  train = train,
+  val = val,
+  test = test,
+  exter_test = exter_test,
+  DM = DM,
+  grid = grid,
+  stride = 24,
+  out_csv = "ENet_T2D.csv"
+)
+```
