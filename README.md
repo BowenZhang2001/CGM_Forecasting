@@ -1,5 +1,38 @@
 # CGM_Forecasting
 
+## Environment Setup
+
+We recommend using Conda to create the base environment and pip to install
+project-specific dependencies.
+
+### Step 1: Create Conda environment
+
+```bash
+conda env create -f environment.yml
+conda activate cgm-fusion
+```
+
+### Step 2: Install Python packages via pip
+
+```bash
+pip install -r requirements.txt
+```
+
+Some experiments use the TimesFM model. Please follow the official installation instructions provided by the authors:
+
+https://github.com/google-research/timesfm
+
+## Data Cleaning
+
+### Model Comparison Data
+
+### CGMacros Data for Multimodal Experiment
+
+```bash
+conda activate cgm-fusion
+python ./Data/CGMacros_preprocessing.py
+```
+
 ## CGMacros Analysis Data Pipeline
 
 This repository contains a script `CGMacros_GetAnalysisData.py`, which is a **fully reproducible, end-to-end data preparation pipeline** for the CGMacros multimodal glucose forecasting experiments.
@@ -54,12 +87,12 @@ CGMacros_clean/
 
 ```bash
 # Run with defaults
-python CGMacros_GetAnalysisData.py
+python ./Data/CGMacros_GetAnalysisData.py
 ```
 
 ```bash
 # Override paths
-python CGMacros_GetAnalysisData.py \
+python ./Data/CGMacros_GetAnalysisData.py \
   --cleaned-folder /path/to/CGMacros_clean \
   --output-folder  /path/to/output \
   --classes-txt    /path/to/classes.txt

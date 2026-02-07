@@ -43,9 +43,9 @@ from sklearn.preprocessing import StandardScaler
 from autogluon.timeseries import TimeSeriesDataFrame, TimeSeriesPredictor
 from autogluon.timeseries.models.chronos.model import ChronosModel
 
-cleaned_folder = "C://UCLA_FSPH/PublicData/CGMacros_clean"
-output_folder = "C:/UCLA_FSPH/Glucose_Forecasting/Data/test_CleanedData"
-food101_class = "C:/UCLA_FSPH/Glucose_Forecasting/Data/classes.txt"
+cleaned_folder = "./Data/CGMacros_clean"
+output_folder = "./Data/CleanedData"
+food101_class = "./Data/classes.txt"
 output_image_only = output_folder + "Category_supervised.csv"
 output_image_nutrition = output_folder + "Nutrition_aligned.csv"
 

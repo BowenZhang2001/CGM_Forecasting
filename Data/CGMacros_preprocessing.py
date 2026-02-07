@@ -4,7 +4,7 @@ import numpy as np
 import os
 import re
 
-original_dir = "./RawData/CGMacros_2025"
+original_dir = "./Data/RawData/CGMacros_2025"
 # original_dir = "C://UCLA_FSPH/PublicData/CGMacros_2025"
 target_dir = "./Data/CGMacros_clean"
 
