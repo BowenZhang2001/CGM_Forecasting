@@ -183,7 +183,7 @@ All outputs are written to --output-folder:
 
 ## Model Comparison (CGM-only Forecasting)
 
-`FoundationModels` folder contains code and results for the **GM-Only Forecasting Performance of Foundation Time-Series Models (and baseline methods)**.  
+`FoundationModels` folder contains code and results for the **CGM-Only Forecasting Performance of Foundation Time-Series Models (and baseline methods)**.  
 
 The goal of this part is to provide a **systematic and fair benchmarking** of classical statistical models, deep learning baselines, and pretrained time-series foundation models under a unified evaluation framework.
 
@@ -231,3 +231,8 @@ FoundationModels/
 ## Multimodal Experiments
 
 All multimodal results can be reproduced by running `run_across_seeds.py`, which loads model definitions from `fusion_model.py` and hyperparameters from `multimodal_hp.json`, and aggregates results across multiple random seeds.
+
+
+---
+
+Due to data use agreements associated with the public CGM datasets, we do not redistribute processed data; hyperparameter tuning was performed offline and is computationally intensive, and the reported results use fixed configurations, so tuning code is not included but are available upon request.
