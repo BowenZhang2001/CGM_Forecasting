@@ -1,0 +1,61 @@
+{
+  "groups": {
+
+    "CHRONOS__IMG_NUT_ALIGNED": {
+      "model_name": "CHRONOS",
+      "seeds": [42, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+
+      "train_val_parquet": "./Data/CleanedData/NutritionAligned_dataset_train.parquet",
+      "test_parquet": "./Data/CleanedData/NutritionAligned_dataset_test.parquet",
+      "output_dir": "./Multimodal/Results",
+
+      "fusion_pooling": "concat",
+      "use_ts_in_fusion": true,
+
+      "num_epochs": 80,
+      "early_stop_patience": 20,
+      "sched_factor": 0.5,
+      "sched_patience": 6,
+      "min_lr": 0.000001,
+      "run_multi_seed": true,
+      
+      "data_variants": [
+        
+        { "name": "DATA3_LSTM_TIME_MEAL_IMG", "use_time": true, "use_meal_type": true, "use_image": true, "use_nutrition": false, "use_demo": false, "use_biomarker": false
+                  , "lr": 1e-4, "batch_size": 16, "weight_decay": 0.0, "mlp_depth": 2, "mlp_dropout": 0.60, "mlp_norm": "layernorm" },
+        { "name": "DATA5_LSTM_TIME_MEAL_IMG_NUT", "use_time": true, "use_meal_type": true, "use_image": true, "use_nutrition": true, "use_demo": false, "use_biomarker": false
+                  , "lr": 1e-4, "batch_size": 16, "weight_decay": 0.0, "mlp_depth": 1, "mlp_dropout": 0.50, "mlp_norm": "layernorm" }
+      ]
+    },
+        "CHRONOS__IMG_ORIG": {
+      "model_name": "CHRONOS",
+      "seeds": [42, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+
+      "train_val_parquet": "./Data/CleanedData/CategoryLabel_dataset_train.parquet",
+      "test_parquet": "./Data/CleanedData/CategoryLabel_dataset_test.parquet",
+      "output_dir": "./Multimodal/Results",
+
+      "fusion_pooling": "concat",
+      "use_ts_in_fusion": true,
+
+      "num_epochs": 80,
+      "early_stop_patience": 20,
+      "sched_factor": 0.5,
+      "sched_patience": 6,
+      "min_lr": 0.000001,
+      "run_multi_seed": true,
+
+      "data_variants": [
+        { "name": "DATA1_LSTM_ONLY", "use_time": false, "use_meal_type": false, "use_image": false, "use_nutrition": false, "use_demo": false, "use_biomarker": false 
+                  , "lr": 0.0001, "batch_size": 128, "weight_decay": 0.0, "mlp_depth": 0, "mlp_dropout": 0.0, "mlp_norm": "layernorm" },
+        { "name": "DATA3_LSTM_TIME_MEAL_IMG", "use_time": true, "use_meal_type": true, "use_image": true, "use_nutrition": false, "use_demo": false, "use_biomarker": false
+                  , "lr": 0.0005, "batch_size": 32, "weight_decay": 0.0, "mlp_depth": 3, "mlp_dropout": 0.60, "mlp_norm": "layernorm" },
+        { "name": "DATA4_LSTM_TIME_MEAL_NUT", "use_time": true, "use_meal_type": true, "use_image": false, "use_nutrition": true, "use_demo": false, "use_biomarker": false
+                  , "lr": 0.0005, "batch_size": 64, "weight_decay": 0.0, "mlp_depth": 1, "mlp_dropout": 0.20, "mlp_norm": "layernorm" },
+        { "name": "DATA5_LSTM_TIME_MEAL_IMG_NUT", "use_time": true, "use_meal_type": true, "use_image": true, "use_nutrition": true, "use_demo": false, "use_biomarker": false
+                  , "lr": 0.0005, "batch_size": 64, "weight_decay": 0.0, "mlp_depth": 1, "mlp_dropout": 0.60, "mlp_norm": "layernorm" }
+        
+      ]
+    }
+  }
+}
