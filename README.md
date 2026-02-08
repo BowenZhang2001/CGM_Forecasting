@@ -37,7 +37,7 @@ The datasets we used in this project are all publicly available. Below are the l
 -   Lynch et al., *Diabetes Technology & Therapeutics* (2022). The insulin-only bionic pancreas pivotal trial extension study: A multi-center single-arm evaluation of the insulin-only configuration of the bionic pancreas in adults and youth with type 1 diabetes. https://doi.org/10.1089/dia.2022.0341 ([Link to data](https://public.jaeb.org/dataset/579))
 - Shah et al., *The Journal of Clinical Endocrinology & Metabolism* (2019). Continuous glucose monitoring profiles in healthy nondiabetic participants: A multicenter prospective study. https://doi.org/10.1210/jc.2018-02763 ([Link to data](https://public.jaeb.org/dataset/559))
 
-Please store the data as follows, then use `./Data/preprocessing.R` to do the preprocessing. The processed data will be stored in `./Data/CleanedData/merged_5min.parquet` and `C:/UCLA_FSPH/Glucose_Forecasting/Data/CleanedData/merged_demo.csv`.
+Please store the data as follows, then use `./Data/preprocessing.R` to do the preprocessing. The processed data will be stored in `./Data/CleanedData/merged_5min.parquet` and `./Data/CleanedData/merged_demo.csv`.
 
 ```text
 RawData/
@@ -118,8 +118,6 @@ The script performs (in order):
 
 #### Data Layout
 
-`--cleaned-folder` should point to the root folder containing subject subfolders:
-
 ```text
 CGMacros_clean/
 ├── CGMacros-001/
@@ -182,3 +180,54 @@ All outputs are written to --output-folder:
 
 -   Logs
     -   CGMacros_GetAnalysisData.log
+
+## Model Comparison (CGM-only Forecasting)
+
+`FoundationModels` folder contains code and results for the **GM-Only Forecasting Performance of Foundation Time-Series Models (and baseline methods)**.  
+
+The goal of this part is to provide a **systematic and fair benchmarking** of classical statistical models, deep learning baselines, and pretrained time-series foundation models under a unified evaluation framework.
+
+All models are evaluated on the same preprocessed CGM datasets, sliding-window formulation, and train / validation / test splits.
+
+### Models Included
+
+The following model families are implemented:
+
+#### Classical and Statistical Baselines
+- **LOCF** (Last Observation Carried Forward)
+- **ARIMA**
+- **Elastic Net regression** (`enet.qmd`)
+
+#### Deep Learning Baselines
+- **LSTM** (`lstm.ipynb`)
+- **PatchTST** (`patchtst.ipynb`)
+
+#### Pretrained / Foundation Models
+- **Chronos** (`chronos.ipynb`: Bolt-Tiny, Bolt-Mini, and Chronos2 results are obtained by changing the model preset and hyperparameter file under `FoundationModels/hyperparams/`.)
+- **TimesFM** (`timesfm.ipynb`)
+
+Each model operates on CGM-only inputs and predicts future glucose values over fixed forecasting horizons.
+
+---
+
+### Directory Structure
+
+```text
+FoundationModels/
+├── Results/              # Saved evaluation results (metrics, summaries)
+├── hyperparams/          # Model-specific hyperparameter configurations
+│
+├── sliding_window.py     # Sliding window construction and dataset utilities
+├── evaluate.py           # Unified evaluation logic and metrics computation
+│
+├── locf_arima.ipynb      # LOCF and ARIMA baselines
+├── enet.qmd              # Elastic Net regression
+├── lstm.ipynb            # LSTM-based CGM encoder
+├── patchtst.ipynb        # PatchTST implementation
+├── chronos.ipynb         # Chronos pretrained foundation model
+├── timesfm.ipynb         # TimesFM pretrained model
+```
+
+## Multimodal Experiments
+
+All multimodal results can be reproduced by running `run_across_seeds.py`, which loads model definitions from `fusion_model.py` and hyperparameters from `multimodal_hp.json`, and aggregates results across multiple random seeds.
